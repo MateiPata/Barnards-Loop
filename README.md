@@ -163,3 +163,26 @@ Multi-page navigation behind React Router with a shared `Layout`: the satellite 
 | S8-R8 | commit "Stage 8" pushed | [Commits](../../commits/main) | commit history |
 
 ---
+
+## Stage 9: own backend
+json-server is gone. The API is an Express server in `backend/`, with REST
+routes for `/sateliti`, server side validation and CORS. Data is still kept
+in memory and resets on restart.
+
+## How to run
+    cd backend && npm install && npm run dev          # terminal 1, port 3001
+    cd frontend && npm install && npm run dev         # terminal 2, port 5173
+
+## Verification table (Stage 9)
+
+| ID | Requirement | Where (permalink) | How to check |
+| :--- | :--- | :--- | :--- |
+| S9-R1 | npm run dev in backend/ starts the API on 3001 | [backend/package.json](backend/package.json), [backend/src/server.js](backend/src/server.js) | run it, open /health |
+| S9-R2 | all five routes answer with the right codes | [backend/src/routes/sateliti.js#L97-L154](backend/src/routes/sateliti.js#L97-L154) | curl commands from README |
+| S9-R3 | invalid data returns 400 with a clear message | [backend/src/validation.js#L49-L114](backend/src/validation.js#L49-L114) | POST with empty nume |
+| S9-R4 | React app works with json-server removed | [frontend/package.json](frontend/package.json), [frontend/src/api.js#L10-L14](frontend/src/api.js#L10-L14) | stop everything but backend |
+| S9-R5 | no CORS errors in the browser console | [backend/src/app.js#L9](backend/src/app.js#L9) | open console |
+| S9-R6 | README Stage 9 section + AI log | [README.md](README.md), [ai-log/etapa-09.md](ai-log/etapa-09.md) | read |
+| S9-R7 | commit "Stage 9" pushed | [Commits](../../commits/main) | commit history |
+
+---
