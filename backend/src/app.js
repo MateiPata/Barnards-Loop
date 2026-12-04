@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import satelitiRouter from "./routes/sateliti.js";
+import misiuniRouter from "./routes/misiuni.js";
 
 const app = express();
 
@@ -15,8 +16,9 @@ app.get("/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
-// Rutele temei: /sateliti (același prefix ca în json-server și în tw.json)
+// Rutele temei: /sateliti și a doua tabelă, /misiuni
 app.use("/sateliti", satelitiRouter);
+app.use("/misiuni", misiuniRouter);
 
 // Rută necunoscută
 app.use((req, res) => {
@@ -25,6 +27,10 @@ app.use((req, res) => {
 
 // Tratare centralizată a erorilor (Express 5 trimite aici și erorile async)
 app.use((err, req, res, next) => {
+  // Cheie străină invalidă, de exemplu misiune_id inexistent
+  if (err.code === "ER_NO_REFERENCED_ROW_2") {
+    return res.status(400).json({ error: "Misiunea nu există" });
+  }
   console.error(err);
   const status = err.status || 500;
   res.status(status).json({ error: status === 500 ? "Eroare internă" : err.message });

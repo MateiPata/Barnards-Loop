@@ -1,24 +1,15 @@
 // Validare pe server: datele de la client nu sunt niciodată de încredere.
 // Valorile fixe trebuie să fie IDENTICE cu cele din frontend/src/constants.js
+// și cu ENUM-ul din database/schema.sql
 export const ORBITE = ["leo", "meo", "geo", "heo", "sso"];
-export const MISIUNI = [
-  "internet",
-  "comunicatii",
-  "positioning",
-  "observare",
-  "weather",
-  "stiintific",
-  "iot",
-  "custom",
-];
 const NUME_MAX = 100;
 const TEXT_MAX = 200;
+const IMAGINE_MAX = 500;
 
 // Valorile folosite la POST când clientul nu trimite câmpul (aceleași ca în SatelitForm)
 const IMPLICITE = {
   mentenanta: false,
   orbita: "leo",
-  misiune: "custom",
   norad: 54900,
   altitudine: 550,
   viteza: 7.58,
@@ -72,9 +63,18 @@ export function valideazaSatelit(body, { partial = false } = {}) {
     date.mentenanta = IMPLICITE.mentenanta;
   }
 
-  // orbita și misiune: valori fixe
+  // orbita: valoare fixă (aceeași listă ca ENUM-ul din schema.sql)
   verificaValoareFixa(body, "orbita", ORBITE, partial, erori, date);
-  verificaValoareFixa(body, "misiune", MISIUNI, partial, erori, date);
+
+  // misiune_id: id din tabela misiuni; null sau lipsă înseamnă fără misiune
+  if (!partial || body.misiune_id !== undefined) {
+    const m = body.misiune_id ?? null;
+    if (m !== null && (!Number.isInteger(m) || m <= 0)) {
+      erori.push("misiune_id trebuie să fie un id valid sau null");
+    } else {
+      date.misiune_id = m;
+    }
+  }
 
   // câmpuri numerice
   for (const [camp, min, max, intreg] of NUMERICE) {
@@ -98,10 +98,11 @@ export function valideazaSatelit(body, { partial = false } = {}) {
   for (const camp of TEXTE) {
     if (body[camp] !== undefined) {
       const v = body[camp];
+      const max = camp === "imagine" ? IMAGINE_MAX : TEXT_MAX;
       if (typeof v !== "string") {
         erori.push(`${camp} trebuie să fie text`);
-      } else if (camp !== "imagine" && v.trim().length > TEXT_MAX) {
-        erori.push(`${camp} are maximum ${TEXT_MAX} de caractere`);
+      } else if (v.trim().length > max) {
+        erori.push(`${camp} are maximum ${max} de caractere`);
       } else {
         date[camp] = v.trim() || IMPLICITE[camp];
       }

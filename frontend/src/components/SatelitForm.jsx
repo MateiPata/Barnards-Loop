@@ -26,30 +26,51 @@ function calculeazaVitezaKepler(altKm) {
   return Number(Math.sqrt(mu / r).toFixed(2));
 }
 
+// Valorile unui formular gol (adăugare). La editare, formularul primește satelitul prin `initial`.
+const GOL = {
+  nume: "",
+  mentenanta: false,
+  orbita: "leo",
+  misiune_id: null,
+  norad: 54900,
+  altitudine: 550,
+  viteza: 7.58,
+  inclinatie: 53.0,
+  model: "Starlink-V2 Bus",
+  operator: "SpaceX",
+  locLansare: "Cape Canaveral SLC-40",
+  decommission: 2032,
+};
+
+// Folosit și la adăugare (pagina cu lista), și la editare (lista sau pagina de detaliu).
 export default function SatelitForm({
-  onAdd,
-  satelitEditat,
-  onSaveEdit,
-  onCancelEdit,
+  misiuni = [],
+  initial = GOL,
+  onSubmit,
+  submitLabel = "Adaugă",
+  resetDupaSalvare = true,
+  arataStatus = false,
+  onCancel,
 }) {
-  const [nume, setNume] = useState(satelitEditat?.nume || "");
-  const [orbita, setOrbita] = useState(satelitEditat?.orbita || "leo");
-  const [norad, setNorad] = useState(String(satelitEditat?.norad || 54900));
+  const [nume, setNume] = useState(initial.nume ?? GOL.nume);
+  const [mentenanta, setMentenanta] = useState(Boolean(initial.mentenanta));
+  const [orbita, setOrbita] = useState(initial.orbita ?? GOL.orbita);
+  const [misiuneId, setMisiuneId] = useState(initial.misiune_id ?? null);
+  const [norad, setNorad] = useState(String(initial.norad ?? GOL.norad));
   const [altitudine, setAltitudine] = useState(
-    String(satelitEditat?.altitudine || 550)
+    String(initial.altitudine ?? GOL.altitudine)
   );
-  const [viteza, setViteza] = useState(String(satelitEditat?.viteza ?? 7.58));
+  const [viteza, setViteza] = useState(String(initial.viteza ?? GOL.viteza));
   const [inclinatie, setInclinatie] = useState(
-    String(satelitEditat?.inclinatie ?? 53.0)
+    String(initial.inclinatie ?? GOL.inclinatie)
   );
-  const [misiune, setMisiune] = useState(satelitEditat?.misiune || "internet");
-  const [model, setModel] = useState(satelitEditat?.model || "Starlink-V2 Bus");
-  const [operator, setOperator] = useState(satelitEditat?.operator || "SpaceX");
+  const [model, setModel] = useState(initial.model ?? GOL.model);
+  const [operator, setOperator] = useState(initial.operator ?? GOL.operator);
   const [locLansare, setLocLansare] = useState(
-    satelitEditat?.locLansare || "Cape Canaveral SLC-40"
+    initial.locLansare ?? GOL.locLansare
   );
   const [decommission, setDecommission] = useState(
-    String(satelitEditat?.decommission || 2032)
+    String(initial.decommission ?? GOL.decommission)
   );
 
   const [eroare, setEroare] = useState("");
@@ -60,6 +81,15 @@ export default function SatelitForm({
     if (Number(val) >= 100) {
       setViteza(String(calculeazaVitezaKepler(val)));
     }
+  }
+
+  function reseteaza() {
+    setNume(GOL.nume);
+    setMentenanta(GOL.mentenanta);
+    setOrbita(GOL.orbita);
+    setMisiuneId(GOL.misiune_id);
+    setAltitudine(String(GOL.altitudine));
+    setViteza(String(GOL.viteza));
   }
 
   function valideaza() {
@@ -87,33 +117,23 @@ export default function SatelitForm({
     setTrimite(true);
 
     try {
-      const payload = {
+      await onSubmit({
         nume: nume.trim(),
-        mentenanta: satelitEditat ? Boolean(satelitEditat.mentenanta) : false,
+        mentenanta,
         orbita,
+        misiune_id: misiuneId,
         norad: Number(norad) || 54900,
         altitudine: Number(altitudine) || 550,
         viteza: Number(viteza) || calculeazaVitezaKepler(altitudine),
         inclinatie: Number(inclinatie) || 53.0,
-        misiune,
         model,
         operator: operator.trim() || "SpaceX / ESA",
         locLansare,
-        anLansare: Number(satelitEditat?.anLansare) || 2025,
+        anLansare: Number(initial.anLansare) || 2025,
         decommission: Number(decommission) || 2032,
-        imagine: satelitEditat ? satelitEditat.imagine : alegePozaRandom(),
-      };
-
-      if (satelitEditat && onSaveEdit) {
-        await onSaveEdit(satelitEditat.id, payload);
-      } else {
-        await onAdd(payload);
-      }
-
-      setNume("");
-      setOrbita("leo");
-      setAltitudine("550");
-      setViteza("7.58");
+        imagine: initial.imagine || alegePozaRandom(),
+      });
+      if (resetDupaSalvare) reseteaza();
     } catch (err) {
       setEroare(err.message);
     } finally {
@@ -197,20 +217,22 @@ export default function SatelitForm({
 
       <div className={styles.row}>
         <label>
-          Tip Satelit (Types)
+          Tip misiune
+          {/* valorile din select sunt text; se convertesc înapoi în număr sau null */}
           <select
-            name="misiune"
-            value={misiune}
-            onChange={(e) => setMisiune(e.target.value)}
+            name="misiune_id"
+            value={misiuneId ?? ""}
+            onChange={(e) =>
+              setMisiuneId(e.target.value === "" ? null : Number(e.target.value))
+            }
+            data-testid="form-misiune_id"
           >
-            <option value="internet">Internet</option>
-            <option value="comunicatii">Communications</option>
-            <option value="positioning">Positioning</option>
-            <option value="observare">Earth Imaging</option>
-            <option value="weather">Weather</option>
-            <option value="stiintific">Science</option>
-            <option value="iot">IoT</option>
-            <option value="custom">Custom</option>
+            <option value="">Fără misiune</option>
+            {misiuni.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.nume}
+              </option>
+            ))}
           </select>
         </label>
 
@@ -271,6 +293,18 @@ export default function SatelitForm({
         </label>
       </div>
 
+      {arataStatus && (
+        <label className={styles.checkbox}>
+          <input
+            type="checkbox"
+            checked={mentenanta}
+            onChange={(e) => setMentenanta(e.target.checked)}
+            data-testid="form-mentenanta"
+          />
+          În mentenanță
+        </label>
+      )}
+
       {eroare && (
         <p className="error" data-testid="form-error">
           {eroare}
@@ -284,19 +318,11 @@ export default function SatelitForm({
           disabled={trimite}
           data-testid="form-submit"
         >
-          {trimite
-            ? "Se salvează..."
-            : satelitEditat
-            ? "Salvează modificările"
-            : "Adaugă"}
+          {trimite ? "Se salvează..." : submitLabel}
         </button>
-        {satelitEditat && (
-          <button
-            type="button"
-            className={styles.btnCancel}
-            onClick={onCancelEdit}
-          >
-            Anulează
+        {onCancel && (
+          <button type="button" className={styles.btnCancel} onClick={onCancel}>
+            Renunță
           </button>
         )}
       </div>

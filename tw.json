@@ -3,6 +3,8 @@
   "title": "nume",
   "done": "mentenanta",
   "sample": {
-    "orbita": "leo"
-  }
+    "orbita": "leo",
+    "misiune_id": 1
+  },
+  "categories": "misiuni"
 }

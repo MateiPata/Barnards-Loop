@@ -1,153 +1,131 @@
 import { Router } from "express";
+import { pool } from "../db.js";
 import { parseId, valideazaSatelit } from "../validation.js";
 
 const router = Router();
 
-// Etapa 9: datele stau în memorie și se pierd la repornire (Etapa 10 le mută în MariaDB)
-// Aceleași 5 elemente care erau în frontend/db.json
-let sateliti = [
-  {
-    id: 1,
-    nume: "AeroSat-1X",
-    mentenanta: false,
-    orbita: "leo",
-    norad: 54891,
-    altitudine: 550,
-    viteza: 7.58,
-    inclinatie: 53.2,
-    misiune: "internet",
-    model: "Eurostar-3000",
-    operator: "SpaceX",
-    locLansare: "Kennedy LC-39A",
-    anLansare: 2024,
-    decommission: 2031,
-    imagine: "https://images.unsplash.com/photo-1541185933-ef5d8ed016c2?w=120&auto=format&fit=crop&q=80"
-  },
-  {
-    id: 2,
-    nume: "Sentinel-Alpha",
-    mentenanta: true,
-    orbita: "meo",
-    norad: 43120,
-    altitudine: 20200,
-    viteza: 3.87,
-    inclinatie: 56,
-    misiune: "observare",
-    model: "Galileo-FOC",
-    operator: "ESA / Copernicus",
-    locLansare: "Kourou ELA-3",
-    anLansare: 2021,
-    decommission: 2030,
-    imagine: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=120&auto=format&fit=crop&q=80"
-  },
-  {
-    id: 3,
-    nume: "GeoRelay-01",
-    mentenanta: false,
-    orbita: "geo",
-    norad: 39845,
-    altitudine: 35786,
-    viteza: 3.07,
-    inclinatie: 8.5,
-    misiune: "positioning",
-    model: "Eurostar-3000",
-    operator: "Eutelsat / NASA",
-    locLansare: "Kennedy LC-39A",
-    anLansare: 2019,
-    decommission: 2034,
-    imagine: "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=120&auto=format&fit=crop&q=80"
-  },
-  {
-    id: 4,
-    nume: "Helios-SSO-4",
-    mentenanta: false,
-    orbita: "sso",
-    norad: 58102,
-    altitudine: 780,
-    viteza: 7.46,
-    inclinatie: 98.5,
-    misiune: "weather",
-    model: "CubeSat-6U",
-    operator: "NOAA / EUMETSAT",
-    locLansare: "Vandenberg SLC-4E",
-    anLansare: 2025,
-    decommission: 2032,
-    imagine: "https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?w=120&auto=format&fit=crop&q=80"
-  },
-  {
-    id: 5,
-    nume: "Molniya-Tundra-2",
-    mentenanta: true,
-    orbita: "heo",
-    norad: 41908,
-    altitudine: 18500,
-    viteza: 4.01,
-    inclinatie: 63.4,
-    misiune: "comunicatii",
-    model: "Eurostar-3000",
-    operator: "ArcticCom",
-    locLansare: "Cape Canaveral SLC-40",
-    anLansare: 2020,
-    decommission: 2028,
-    imagine: "https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?w=120&auto=format&fit=crop&q=80"
-  },
-];
-let nextId = 6;
+// Etapa 10: utilizator demo fix. În Etapa 11 este înlocuit cu id-ul din token.
+const DEMO_USER_ID = 1;
 
-// Validează :id și găsește elementul, sau răspunde cu 400 / 404
-function gasesteIndex(req, res) {
+// JOIN cu misiuni, ca răspunsul să conțină și numele misiunii.
+// m.cod AS misiune păstrează câmpul "misiune" folosit de filtrele din frontend.
+const SELECT_SATELIT = `
+  SELECT s.id, s.nume, s.mentenanta, s.orbita, s.norad, s.altitudine, s.viteza,
+         s.inclinatie, s.misiune_id, m.cod AS misiune, m.nume AS misiune_nume,
+         s.model, s.operator, s.locLansare, s.anLansare, s.decommission,
+         s.imagine, s.created_at
+  FROM sateliti s
+  LEFT JOIN misiuni m ON m.id = s.misiune_id
+`;
+
+// MariaDB întoarce BOOLEAN ca 0 sau 1
+function mapSatelit(row) {
+  return { ...row, mentenanta: Boolean(row.mentenanta) };
+}
+
+async function getSatelit(id, userId) {
+  const [rows] = await pool.query(
+    `${SELECT_SATELIT} WHERE s.id = ? AND s.user_id = ?`,
+    [id, userId]
+  );
+  return rows.length ? mapSatelit(rows[0]) : null;
+}
+
+// Validează :id și încarcă satelitul, sau răspunde cu 400 / 404
+async function loadSatelit(req, res) {
   const id = parseId(req.params.id);
   if (!id) {
     res.status(400).json({ error: "Id invalid" });
-    return -1;
+    return null;
   }
-  const index = sateliti.findIndex((s) => s.id === id);
-  if (index === -1) {
+  const satelit = await getSatelit(id, DEMO_USER_ID);
+  if (!satelit) {
     res.status(404).json({ error: "Satelitul nu există" });
+    return null;
   }
-  return index;
+  return satelit;
 }
 
-// GET /sateliti
-router.get("/", (req, res) => {
-  res.json(sateliti);
+// GET /sateliti (întâi cei operaționali, apoi cei în mentenanță; cei mai noi primii)
+router.get("/", async (req, res) => {
+  const [rows] = await pool.query(
+    `${SELECT_SATELIT} WHERE s.user_id = ? ORDER BY s.mentenanta ASC, s.created_at DESC, s.id DESC`,
+    [DEMO_USER_ID]
+  );
+  res.json(rows.map(mapSatelit));
 });
 
 // GET /sateliti/:id
-router.get("/:id", (req, res) => {
-  const index = gasesteIndex(req, res);
-  if (index === -1) return;
-  res.json(sateliti[index]);
+router.get("/:id", async (req, res) => {
+  const satelit = await loadSatelit(req, res);
+  if (satelit) res.json(satelit);
 });
 
 // POST /sateliti
-router.post("/", (req, res) => {
+router.post("/", async (req, res) => {
   const { erori, date } = valideazaSatelit(req.body ?? {});
   if (erori.length > 0) {
     return res.status(400).json({ error: erori.join("; ") });
   }
-  const satelit = { id: nextId++, ...date };
-  sateliti.push(satelit);
-  res.status(201).json(satelit);
+
+  // Semnele de întrebare țin datele în afara textului SQL: fără SQL injection
+  const [result] = await pool.query(
+    `INSERT INTO sateliti
+       (user_id, misiune_id, nume, mentenanta, orbita, norad, altitudine, viteza,
+        inclinatie, model, operator, locLansare, anLansare, decommission, imagine)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      DEMO_USER_ID,
+      date.misiune_id,
+      date.nume,
+      date.mentenanta,
+      date.orbita,
+      date.norad,
+      date.altitudine,
+      date.viteza,
+      date.inclinatie,
+      date.model,
+      date.operator,
+      date.locLansare,
+      date.anLansare,
+      date.decommission,
+      date.imagine,
+    ]
+  );
+  res.status(201).json(await getSatelit(result.insertId, DEMO_USER_ID));
 });
 
-// PATCH /sateliti/:id (modificare parțială: bifare mentenanță sau editare din formular)
-router.patch("/:id", (req, res) => {
-  const index = gasesteIndex(req, res);
-  if (index === -1) return;
+// PATCH /sateliti/:id (modificare parțială: bifare sau editare din formular)
+router.patch("/:id", async (req, res) => {
+  const satelit = await loadSatelit(req, res);
+  if (!satelit) return;
+
   const { erori, date } = valideazaSatelit(req.body ?? {}, { partial: true });
   if (erori.length > 0) {
     return res.status(400).json({ error: erori.join("; ") });
   }
-  sateliti[index] = { ...sateliti[index], ...date };
-  res.json(sateliti[index]);
+
+  const coloane = Object.keys(date); // doar câmpurile acceptate de valideazaSatelit
+  if (coloane.length === 0) {
+    return res.status(400).json({ error: "Nimic de actualizat" });
+  }
+
+  const set = coloane.map((col) => `${col} = ?`).join(", ");
+  await pool.query(
+    `UPDATE sateliti SET ${set} WHERE id = ? AND user_id = ?`,
+    [...coloane.map((col) => date[col]), satelit.id, DEMO_USER_ID]
+  );
+  res.json(await getSatelit(satelit.id, DEMO_USER_ID));
 });
 
 // DELETE /sateliti/:id
-router.delete("/:id", (req, res) => {
-  const index = gasesteIndex(req, res);
-  if (index === -1) return;
-  sateliti.splice(index, 1);
+router.delete("/:id", async (req, res) => {
+  const satelit = await loadSatelit(req, res);
+  if (!satelit) return;
+  await pool.query("DELETE FROM sateliti WHERE id = ? AND user_id = ?", [
+    satelit.id,
+    DEMO_USER_ID,
+  ]);
   res.status(204).end();
 });
 

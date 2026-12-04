@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ETICHETE_MISIUNE, ETICHETE_ORBITA } from "../constants.js";
 import styles from "./SatelitCard.module.css";
+import { ETICHETE_ORBITA } from "../constants.js";
 
 export default function SatelitCard({
   satelit,
@@ -80,7 +80,7 @@ export default function SatelitCard({
               <p className={styles.meta}>
                 NORAD #{satelit.norad} &middot; Tip:{" "}
                 <strong>
-                  {ETICHETE_MISIUNE[satelit.misiune] || satelit.misiune}
+                  {satelit.misiune_nume ?? "Fără misiune"}
                 </strong>{" "}
                 &middot; Operator:{" "}
                 <strong>{satelit.operator || "SpaceX / ESA"}</strong>

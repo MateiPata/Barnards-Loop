@@ -8,11 +8,13 @@ import {
   createSatelit,
   updateSatelit,
   deleteSatelit,
+  fetchMisiuni,
 } from "../api.js";
 import styles from "./SatelitiPage.module.css";
 
 export default function SatelitiPage({ telemetrieLive }) {
   const [sateliti, setSateliti] = useState([]);
+  const [misiuni, setMisiuni] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -34,8 +36,15 @@ export default function SatelitiPage({ telemetrieLive }) {
 
     async function load() {
       try {
-        const data = await fetchSateliti();
-        if (!ignore) setSateliti(data);
+        // cele două cereri pleacă în paralel
+        const [dateSateliti, dateMisiuni] = await Promise.all([
+          fetchSateliti(),
+          fetchMisiuni(),
+        ]);
+        if (!ignore) {
+          setSateliti(dateSateliti);
+          setMisiuni(dateMisiuni);
+        }
       } catch (err) {
         if (!ignore) setError(err.message);
       } finally {
@@ -51,7 +60,7 @@ export default function SatelitiPage({ telemetrieLive }) {
 
   async function handleAdd(nou) {
     const creat = await createSatelit(nou);
-    setSateliti((prev) => [...prev, creat]);
+    etSateliti((prev) => [creat, ...prev]); // cei mai noi primii, ca la server
   }
 
   async function handleToggle(id) {
@@ -140,7 +149,7 @@ export default function SatelitiPage({ telemetrieLive }) {
       if (sortare === "viteza-desc") return (b.viteza || 0) - (a.viteza || 0);
       if (sortare === "eol-asc")
         return (a.decommission || 9999) - (b.decommission || 9999);
-      return a.id - b.id;
+      return 0;
     });
 
   const satelitiComparati = compareIds
@@ -155,12 +164,18 @@ export default function SatelitiPage({ telemetrieLive }) {
             ? `Editează satelit (#${satelitEditat.id})`
             : "Adaugă satelit"}
         </h2>
-        <SatelitForm
-          key={satelitEditat?.id ?? "new"}
-          onAdd={handleAdd}
-          satelitEditat={satelitEditat}
-          onSaveEdit={handleSaveEdit}
-          onCancelEdit={() => setSatelitEditat(null)}
+                <SatelitForm
+          key={satelitEditat?.id ?? "nou"}
+          misiuni={misiuni}
+          initial={satelitEditat ?? undefined}
+          onSubmit={
+            satelitEditat
+              ? (date) => handleSaveEdit(satelitEditat.id, date)
+              : handleAdd
+          }
+          submitLabel={satelitEditat ? "Salvează modificările" : "Adaugă"}
+          resetDupaSalvare={!satelitEditat}
+          onCancel={satelitEditat ? () => setSatelitEditat(null) : undefined}
         />
       </section>
 

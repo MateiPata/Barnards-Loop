@@ -186,3 +186,30 @@ in memory and resets on restart.
 | S9-R7 | commit "Stage 9" pushed | [Commits](../../commits/main) | commit history |
 
 ---
+
+## Stage 10: MariaDB and full CRUD
+MariaDB runs in Docker. Data lives in three tables (`users`, `misiuni`,
+`sateliti`), with foreign keys, parameterized queries and a JOIN that brings
+the mission name with every satellite. Editing and deleting are done on the
+detail page.
+
+## How to run
+    cp .env.example .env && docker compose up -d
+    cd backend && cp .env.example .env && npm install && npm run dev
+    cd frontend && npm install && npm run dev
+
+## Verification table (Stage 10)
+
+| ID | Requirement | Where (permalink) | How to check |
+| :--- | :--- | :--- | :--- |
+| S10-R1 | three tables with primary and foreign keys | [database/schema.sql#L17-L56](database/schema.sql#L17-L56) | read |
+| S10-R2 | data survives server and container restart | [docker-compose.yml#L17-L21](docker-compose.yml#L17-L21) (volume) | restart, refresh |
+| S10-R3 | list shows the mission name via JOIN | [backend/src/routes/sateliti.js#L12-L19](backend/src/routes/sateliti.js#L12-L19) (SELECT_SATELIT) | open the list |
+| S10-R4 | add, edit, toggle, delete from the UI | [frontend/src/pages/SatelitDetaliuPage.jsx#L46-L59](frontend/src/pages/SatelitDetaliuPage.jsx#L46-L59) | try each |
+| S10-R5 | no SQL built from client values | [backend/src/routes/sateliti.js](backend/src/routes/sateliti.js) (all queries use ?) | search for ${ in queries |
+| S10-R6 | .env not on GitHub, app user is not root | [.gitignore](.gitignore), [backend/.env.example](backend/.env.example) | repo file list |
+| S10-R7 | compose up starts the DB, down -v resets it | [docker-compose.yml](docker-compose.yml) | run both |
+| S10-R8 | README Stage 10 section + AI log | [README.md](README.md), [ai-log/etapa-10.md](ai-log/etapa-10.md) | read |
+| S10-R9 | commit "Stage 10" pushed | [Commits](../../commits/main) | commit history |
+
+---

@@ -43,6 +43,11 @@ export function deleteSatelit(id) {
   });
 }
 
+// Etapa 10: a doua tabelă (tipurile de misiune), pentru select-ul din formular
+export function fetchMisiuni() {
+  return request("/misiuni");
+}
+
 export async function fetchWorldGeoJSON() {
   const res = await fetch(
     "https://raw.githubusercontent.com/holtzy/D3-graph-gallery/master/DATA/world.geojson"
