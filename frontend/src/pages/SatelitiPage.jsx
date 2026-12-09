@@ -60,7 +60,7 @@ export default function SatelitiPage({ telemetrieLive }) {
 
   async function handleAdd(nou) {
     const creat = await createSatelit(nou);
-    etSateliti((prev) => [creat, ...prev]); // cei mai noi primii, ca la server
+    setSateliti((prev) => [creat, ...prev]); // cei mai noi primii, ca la server
   }
 
   async function handleToggle(id) {
