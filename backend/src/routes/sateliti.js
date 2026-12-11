@@ -4,8 +4,8 @@ import { parseId, valideazaSatelit } from "../validation.js";
 
 const router = Router();
 
-// Etapa 10: utilizator demo fix. În Etapa 11 este înlocuit cu id-ul din token.
-const DEMO_USER_ID = 1;
+// Regula de proprietate: fiecare interogare filtrează după req.user.id,
+// adică după id-ul din token, niciodată după un user_id trimis de client.
 
 // JOIN cu misiuni, ca răspunsul să conțină și numele misiunii.
 // m.cod AS misiune păstrează câmpul "misiune" folosit de filtrele din frontend.
@@ -38,7 +38,7 @@ async function loadSatelit(req, res) {
     res.status(400).json({ error: "Id invalid" });
     return null;
   }
-  const satelit = await getSatelit(id, DEMO_USER_ID);
+  const satelit = await getSatelit(id, req.user.id);
   if (!satelit) {
     res.status(404).json({ error: "Satelitul nu există" });
     return null;
@@ -50,7 +50,7 @@ async function loadSatelit(req, res) {
 router.get("/", async (req, res) => {
   const [rows] = await pool.query(
     `${SELECT_SATELIT} WHERE s.user_id = ? ORDER BY s.mentenanta ASC, s.created_at DESC, s.id DESC`,
-    [DEMO_USER_ID]
+    [req.user.id]
   );
   res.json(rows.map(mapSatelit));
 });
@@ -75,7 +75,7 @@ router.post("/", async (req, res) => {
         inclinatie, model, operator, locLansare, anLansare, decommission, imagine)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
-      DEMO_USER_ID,
+      req.user.id,
       date.misiune_id,
       date.nume,
       date.mentenanta,
@@ -92,7 +92,7 @@ router.post("/", async (req, res) => {
       date.imagine,
     ]
   );
-  res.status(201).json(await getSatelit(result.insertId, DEMO_USER_ID));
+  res.status(201).json(await getSatelit(result.insertId, req.user.id));
 });
 
 // PATCH /sateliti/:id (modificare parțială: bifare sau editare din formular)
@@ -113,9 +113,9 @@ router.patch("/:id", async (req, res) => {
   const set = coloane.map((col) => `${col} = ?`).join(", ");
   await pool.query(
     `UPDATE sateliti SET ${set} WHERE id = ? AND user_id = ?`,
-    [...coloane.map((col) => date[col]), satelit.id, DEMO_USER_ID]
+    [...coloane.map((col) => date[col]), satelit.id, req.user.id]
   );
-  res.json(await getSatelit(satelit.id, DEMO_USER_ID));
+  res.json(await getSatelit(satelit.id, req.user.id));
 });
 
 // DELETE /sateliti/:id
@@ -124,7 +124,7 @@ router.delete("/:id", async (req, res) => {
   if (!satelit) return;
   await pool.query("DELETE FROM sateliti WHERE id = ? AND user_id = ?", [
     satelit.id,
-    DEMO_USER_ID,
+    req.user.id,
   ]);
   res.status(204).end();
 });

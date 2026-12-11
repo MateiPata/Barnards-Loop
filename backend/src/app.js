@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import satelitiRouter from "./routes/sateliti.js";
 import misiuniRouter from "./routes/misiuni.js";
+import authRouter from "./routes/auth.js";
+import { requireAuth } from "./middleware/auth.js";
 
 const app = express();
 
@@ -16,8 +18,12 @@ app.get("/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
-// Rutele temei: /sateliti și a doua tabelă, /misiuni
-app.use("/sateliti", satelitiRouter);
+// Etapa 11: înregistrare, autentificare, utilizatorul curent (publice, cu excepția /auth/me)
+app.use("/auth", authRouter);
+
+// Tot ce e sub /sateliti cere un token valid
+app.use("/sateliti", requireAuth, satelitiRouter);
+// Lista de misiuni e comună tuturor (ca /categorii din PDF), deci rămâne publică
 app.use("/misiuni", misiuniRouter);
 
 // Rută necunoscută

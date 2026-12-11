@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext.jsx";
 import styles from "./Layout.module.css";
 
 const STELE_FUNDAL = Array.from({ length: 42 }, (_, i) => ({
@@ -21,6 +22,15 @@ export default function Layout({
   telemetrieLive,
   onToggleLive,
 }) {
+  // Etapa 11: utilizatorul curent și ieșirea din cont
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  function handleLogout() {
+    logout();
+    navigate("/login");
+  }
+
   return (
     <>
       <div className={styles.starfield} aria-hidden="true">
@@ -80,18 +90,45 @@ export default function Layout({
               {telemetrieLive ? "Live" : "Pauză"}
             </button>
 
-            <NavLink to="/" end className={navClass}>
-              Panou Sateliți (Home)
-            </NavLink>
-            <NavLink to="/harta" className={navClass}>
-              Hartă 2D &amp; Glob 3D
-            </NavLink>
+            {/* Paginile private apar doar pentru utilizatorii autentificați */}
+            {user && (
+              <>
+                <NavLink to="/" end className={navClass}>
+                  Panou Sateliți (Home)
+                </NavLink>
+                <NavLink to="/harta" className={navClass}>
+                  Hartă 2D &amp; Glob 3D
+                </NavLink>
+              </>
+            )}
             <NavLink to="/despre" className={navClass}>
               Despre
             </NavLink>
           </div>
 
           <div className={styles.navRight}>
+            {user ? (
+              <>
+                <span className={styles.user}>{user.nume}</span>
+                <button
+                  type="button"
+                  className={styles.logout}
+                  onClick={handleLogout}
+                  data-testid="logout"
+                >
+                  Ieșire
+                </button>
+              </>
+            ) : (
+              <>
+                <NavLink to="/login" className={navClass}>
+                  Autentificare
+                </NavLink>
+                <NavLink to="/register" className={navClass}>
+                  Cont nou
+                </NavLink>
+              </>
+            )}
             <button
               className={styles.themeToggle}
               onClick={onToggleTema}

@@ -213,3 +213,22 @@ detail page.
 | S10-R9 | commit "Stage 10" pushed | [Commits](../../commits/main) | commit history |
 
 ---
+
+## Stage 11: authentication
+Register and login with hashed passwords and JWT. Every task belongs to a user, and the user id always comes from the token, never from the request body. Demo accounts: ana@taskflow.local and bogdan@taskflow.local, password parola123.
+
+## Verification table (Stage 11)
+
+| ID | Requirement | Where (permalink) | How to check |
+| :--- | :--- | :--- | :--- |
+| S11-R1 | register creates an account; password stored only as a bcrypt hash | [backend/src/routes/auth.js#L28-L58](backend/src/routes/auth.js#L28-L58), [database/schema.sql#L71-L76](database/schema.sql#L71-L76) | `SELECT parola_hash FROM users` |
+| S11-R2 | wrong login returns 401 with a message that does not say what was wrong | [backend/src/routes/auth.js#L61-L78](backend/src/routes/auth.js#L61-L78) | wrong password, unknown email |
+| S11-R3 | protected route returns 401 without token | [backend/src/app.js#L25](backend/src/app.js#L25), [backend/src/middleware/auth.js](backend/src/middleware/auth.js) | curl without header |
+| S11-R4 | two users see different lists | [backend/src/routes/sateliti.js#L50-L56](backend/src/routes/sateliti.js#L50-L56) (`req.user.id`) | log in as Ana, then Bogdan |
+| S11-R5 | another user's item gives 404 on read, update and delete | [backend/src/routes/sateliti.js#L34-L47](backend/src/routes/sateliti.js#L34-L47) (`loadSatelit`) | curl with Ana's token on Bogdan's id (4) |
+| S11-R6 | user_id comes only from req.user.id | [backend/src/routes/sateliti.js](backend/src/routes/sateliti.js) | search for `DEMO_USER_ID`, `req.body.user_id` |
+| S11-R7 | refresh keeps the session, logout closes it | [frontend/src/auth/AuthContext.jsx#L12-L26](frontend/src/auth/AuthContext.jsx#L12-L26), [frontend/src/components/Layout.jsx#L29-L32](frontend/src/components/Layout.jsx#L29-L32) | refresh, then Ieșire |
+| S11-R8 | README Stage 11 section + AI log | [README.md](README.md), [ai-log/etapa-11.md](ai-log/etapa-11.md) | read |
+| S11-R9 | commit "Stage 11" pushed | [Commits](../../commits/main) | commit history |
+
+---

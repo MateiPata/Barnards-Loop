@@ -199,6 +199,30 @@
   border-top: 1px solid var(--border);
 }
 
+/* Etapa 11: numele utilizatorului și butonul de ieșire */
+.user {
+  padding: 0 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.logout {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  color: #ffffff;
+  border-radius: 9999px;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.logout:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
 @media (max-width: 700px) {
   .headerContainer {
     flex-direction: column;

@@ -64,11 +64,14 @@ INSERT INTO misiuni (id, cod, nume) VALUES
   (7, 'iot', 'IoT'),
   (8, 'custom', 'Custom');
 
--- utilizator demo -> Etapa 11 (parola nu este folosită încă)
-INSERT INTO users (id, nume, email, parola_hash)
-VALUES (1, 'Operator Demo', 'demo@barnards.local', 'not-set-until-s11');
+-- Etapa 11: doi utilizatori demo, parola pentru amândoi: parola123 (hash bcrypt, cost 10)
+-- Parola NU apare nicăieri în clar: doar hash-ul, care începe cu $2b$10$
+INSERT INTO users (id, nume, email, parola_hash) VALUES
+  (1, 'Ana Operator', 'ana@barnards.local',
+   '$2b$10$Oy01ZJBBYkacHlIHNtw/HOrQfAihxVQaSpelgYWobac6DJ8GUlo9C'),
+  (2, 'Bogdan Operator', 'bogdan@barnards.local',
+   '$2b$10$Oy01ZJBBYkacHlIHNtw/HOrQfAihxVQaSpelgYWobac6DJ8GUlo9C');
 
--- 5 + 1
 INSERT INTO sateliti
   (user_id, misiune_id, nume, mentenanta, orbita, norad, altitudine, viteza, inclinatie,
    model, operator, locLansare, anLansare, decommission, imagine)
@@ -82,10 +85,10 @@ VALUES
   (1, 3, 'GeoRelay-01', FALSE, 'geo', 39845, 35786, 3.07, 8.5,
    'Eurostar-3000', 'Eutelsat / NASA', 'Kennedy LC-39A', 2019, 2034,
    'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=120&auto=format&fit=crop&q=80'),
-  (1, 5, 'Helios-SSO-4', FALSE, 'sso', 58102, 780, 7.46, 98.5,
+  (2, 5, 'Helios-SSO-4', FALSE, 'sso', 58102, 780, 7.46, 98.5,
    'CubeSat-6U', 'NOAA / EUMETSAT', 'Vandenberg SLC-4E', 2025, 2032,
    'https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?w=120&auto=format&fit=crop&q=80'),
-  (1, 2, 'Molniya-Tundra-2', TRUE, 'heo', 41908, 18500, 4.01, 63.4,
+  (2, 2, 'Molniya-Tundra-2', TRUE, 'heo', 41908, 18500, 4.01, 63.4,
    'Eurostar-3000', 'ArcticCom', 'Cape Canaveral SLC-40', 2020, 2028,
    'https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?w=120&auto=format&fit=crop&q=80'),
   -- un satelit cu (misiune_id NULL), pentru LEFT JOIN
